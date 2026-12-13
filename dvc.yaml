@@ -1,0 +1,11 @@
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+      - src/prepare.py
+      - data/raw/telco_churn.csv
+    params:
+      - prepare.test_size
+      - prepare.random_state
+    outs:
+      - data/processed
