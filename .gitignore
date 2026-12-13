@@ -225,3 +225,6 @@ __marimo__/
 .venv/
 mlruns/
 __pycache__/
+
+mlflow.db
+mlartifacts/logs/

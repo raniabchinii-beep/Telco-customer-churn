@@ -1,5 +1,17 @@
 prepare:
-  test_size: 0.2
+  test_size: 0.25
   random_state: 42
   raw_path: data/raw/telco_churn.csv
   output_dir: data/processed
+  numeric_cols:
+    - tenure
+    - MonthlyCharges
+    - TotalCharges
+
+
+train:
+  logistic_regression:
+    C: 0.01
+    max_iter: 1000
+    solver: lbfgs
+    random_state: 42
