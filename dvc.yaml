@@ -26,3 +26,17 @@ stages:
     metrics:
       - metrics/logistic_regression.json:
           cache: false
+
+  train_random_forest:
+    cmd: python src/train_random_forest.py  
+    deps:
+      - src/train_random_forest.py
+      - data/processed/train.csv
+      - data/processed/test.csv
+    params:
+      - train.random_forest
+    outs:
+      - models/random_forest.pkl
+    metrics:
+      - metrics/random_forest.json:
+          cache: false

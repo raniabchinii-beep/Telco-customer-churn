@@ -15,3 +15,11 @@ train:
     max_iter: 1000
     solver: lbfgs
     random_state: 42
+
+  random_forest:
+    n_estimators: 100
+    max_depth: 10
+    min_samples_split: 2
+    min_samples_leaf: 1
+    class_weight: balanced
+    random_state: 42
