@@ -28,7 +28,7 @@ stages:
           cache: false
 
   train_random_forest:
-    cmd: python src/train_random_forest.py  
+    cmd: python src/train_random_forest.py
     deps:
       - src/train_random_forest.py
       - data/processed/train.csv
@@ -40,3 +40,25 @@ stages:
     metrics:
       - metrics/random_forest.json:
           cache: false
+  
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+      - src/evaluate.py
+      - models/logistic_regression.pkl
+      - models/random_forest.pkl
+      - data/processed/test.csv
+    metrics:
+      - metrics/evaluation.json:
+          cache: false
+
+  export_champion:
+    cmd: python src/export_champion.py
+    deps:
+      - src/export_champion.py
+      - metrics/evaluation.json
+      - models/logistic_regression.pkl
+      - models/random_forest.pkl
+      - data/processed/scaler.pkl
+      - data/processed/test.csv
+

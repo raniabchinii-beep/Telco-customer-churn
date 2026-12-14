@@ -22,8 +22,8 @@ stages:
     outs:
     - path: data/processed
       hash: md5
-      md5: 82b5f48167e4c444e98b70e9947ae88a.dir
-      size: 817858
+      md5: 6788f20d51f8dd915b71f222d5726602.dir
+      size: 817827
       nfiles: 3
   train_random_forest:
     cmd: python src/train_random_forest.py
@@ -52,19 +52,19 @@ stages:
     outs:
     - path: metrics/random_forest.json
       hash: md5
-      md5: ccc55c3eabc09b3cf9c4e41e84c0747a
+      md5: b0a6e44bc67b973ee3e06afc68b75509
       size: 179
     - path: models/random_forest.pkl
       hash: md5
-      md5: 745825ba27ffead2d5bc8e8de48d43b1
-      size: 5464473
+      md5: 624f633232a1e46f6d49a7c9f8abdda6
+      size: 7979369
   train:
     cmd: python src/train.py
     deps:
     - path: data/processed/scaler.pkl
       hash: md5
-      md5: f8bcb416b1b56df473659006daa61e39
-      size: 959
+      md5: 202d5b4ddddb95353ba5bb16af80e20b
+      size: 928
     - path: data/processed/test.csv
       hash: md5
       md5: c1cb6d3d8ef06c28164e13b160221183
@@ -95,5 +95,56 @@ stages:
       size: 169
     - path: models/logistic_regression.pkl
       hash: md5
-      md5: d794742815a6cd6ca3dec6097629a443
-      size: 2095
+      md5: 3f0f8d5bd78053caa0ffb986b11875ca
+      size: 2096
+  evaluate:
+    cmd: python src/evaluate.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: c1cb6d3d8ef06c28164e13b160221183
+      size: 204753
+    - path: models/logistic_regression.pkl
+      hash: md5
+      md5: 3f0f8d5bd78053caa0ffb986b11875ca
+      size: 2096
+    - path: models/random_forest.pkl
+      hash: md5
+      md5: 624f633232a1e46f6d49a7c9f8abdda6
+      size: 7979369
+    - path: src/evaluate.py
+      hash: md5
+      md5: 5a9ea78bb9b8757302268c56efd1902f
+      size: 2325
+    outs:
+    - path: metrics/evaluation.json
+      hash: md5
+      md5: 67abccb98309eaf3fbd8d918906145a5
+      size: 528
+  export_champion:
+    cmd: python src/export_champion.py
+    deps:
+    - path: data/processed/scaler.pkl
+      hash: md5
+      md5: 202d5b4ddddb95353ba5bb16af80e20b
+      size: 928
+    - path: data/processed/test.csv
+      hash: md5
+      md5: c1cb6d3d8ef06c28164e13b160221183
+      size: 204753
+    - path: metrics/evaluation.json
+      hash: md5
+      md5: 67abccb98309eaf3fbd8d918906145a5
+      size: 528
+    - path: models/logistic_regression.pkl
+      hash: md5
+      md5: 3f0f8d5bd78053caa0ffb986b11875ca
+      size: 2096
+    - path: models/random_forest.pkl
+      hash: md5
+      md5: 624f633232a1e46f6d49a7c9f8abdda6
+      size: 7979369
+    - path: src/export_champion.py
+      hash: md5
+      md5: 4cc1c21fb347813b47d059cf91ce23b8
+      size: 1998

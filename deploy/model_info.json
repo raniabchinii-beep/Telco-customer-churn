@@ -1,14 +1,13 @@
 {
-  "registered_model": "telco-churn-logreg",
-  "model_version": "2",
-  "run_id": "fc1977087ed54ce29824e23bfad431b2",
-  "C": "0.5",
-  "metrics": {
-    "accuracy": 0.7518,
-    "precision": 0.521,
-    "recall": 0.7966,
-    "f1": 0.63,
-    "roc_auc": 0.8462
-  },
-  "exported_at": "2026-12-14T00:18:31"
+    "champion": "random_forest",
+    "selection_metric": "f1",
+    "metrics": {
+        "accuracy": 0.7694491766042022,
+        "precision": 0.546142208774584,
+        "recall": 0.7730192719486081,
+        "f1": 0.6400709219858156,
+        "roc_auc": 0.8440868578085646
+    },
+    "model_file": "models/random_forest.pkl",
+    "exported_at": "2026-12-14T16:19:21"
 }
