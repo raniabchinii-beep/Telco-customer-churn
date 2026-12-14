@@ -9,8 +9,8 @@ stages:
       size: 970457
     - path: src/prepare.py
       hash: md5
-      md5: bd1937b7c26b87aebf4039194a418353
-      size: 2820
+      md5: 1cbf80f648cff54916035ae0d3fc73f8
+      size: 2896
     params:
       params.yaml:
         prepare.numeric_cols:
@@ -22,6 +22,78 @@ stages:
     outs:
     - path: data/processed
       hash: md5
-      md5: 6788f20d51f8dd915b71f222d5726602.dir
-      size: 817827
+      md5: 82b5f48167e4c444e98b70e9947ae88a.dir
+      size: 817858
       nfiles: 3
+  train_random_forest:
+    cmd: python src/train_random_forest.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: c1cb6d3d8ef06c28164e13b160221183
+      size: 204753
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 3cab4d0725e14e1d0b9c11acbe9303ff
+      size: 612146
+    - path: src/train_random_forest.py
+      hash: md5
+      md5: f4fea09866ab5229d7422d60ccb99878
+      size: 2430
+    params:
+      params.yaml:
+        train.random_forest:
+          n_estimators: 100
+          max_depth: 10
+          min_samples_split: 2
+          min_samples_leaf: 1
+          class_weight: balanced
+          random_state: 42
+    outs:
+    - path: metrics/random_forest.json
+      hash: md5
+      md5: ccc55c3eabc09b3cf9c4e41e84c0747a
+      size: 179
+    - path: models/random_forest.pkl
+      hash: md5
+      md5: 745825ba27ffead2d5bc8e8de48d43b1
+      size: 5464473
+  train:
+    cmd: python src/train.py
+    deps:
+    - path: data/processed/scaler.pkl
+      hash: md5
+      md5: f8bcb416b1b56df473659006daa61e39
+      size: 959
+    - path: data/processed/test.csv
+      hash: md5
+      md5: c1cb6d3d8ef06c28164e13b160221183
+      size: 204753
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 3cab4d0725e14e1d0b9c11acbe9303ff
+      size: 612146
+    - path: src/modeling.py
+      hash: md5
+      md5: 168d8aeedebee671b6b5608531e745db
+      size: 840
+    - path: src/train.py
+      hash: md5
+      md5: 044a843c3fcd2d20e21a9164c86c38e3
+      size: 3504
+    params:
+      params.yaml:
+        train.logistic_regression:
+          C: 0.1
+          max_iter: 1000
+          solver: lbfgs
+          random_state: 42
+    outs:
+    - path: metrics/logistic_regression.json
+      hash: md5
+      md5: 4aa6fbc33ac1ac75328aabf29cd416af
+      size: 169
+    - path: models/logistic_regression.pkl
+      hash: md5
+      md5: d794742815a6cd6ca3dec6097629a443
+      size: 2095

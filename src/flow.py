@@ -1,4 +1,6 @@
-"""Orchestration Prefect : check MLflow -> prepare -> train -> validation -> registry."""
+
+"""Prefect orchestration: MLflow -> prepare -> train both models -> validate -> registry."""
+
 import argparse
 import json
 import os
@@ -15,7 +17,6 @@ MLFLOW_URI = os.getenv("MLFLOW_TRACKING_URI", "http://127.0.0.1:5000")
 
 
 def run_script(args: list[str]) -> str:
-    """Lance un script Python du projet ; lève une erreur s'il échoue."""
     logger = get_run_logger()
     result = subprocess.run(
         [sys.executable, *args],
@@ -30,22 +31,19 @@ def run_script(args: list[str]) -> str:
         logger.info(result.stdout.strip())
     if result.returncode != 0:
         raise RuntimeError(
-            f"{' '.join(args)} a échoué (code {result.returncode}) :\n{result.stderr[-1500:]}"
+            f"{' '.join(args)} failed:\n{result.stderr[-1500:]}"
         )
     return result.stdout
 
 
-# ---------- Tasks ----------
-
 @task(retries=3, retry_delay_seconds=10)
 def check_mlflow() -> None:
-    """Panne temporaire possible (serveur pas démarré) -> 3 nouvelles tentatives."""
     logger = get_run_logger()
     try:
         with urllib.request.urlopen(f"{MLFLOW_URI}/health", timeout=5) as r:
             logger.info(f"MLflow accessible (HTTP {r.status})")
     except Exception as e:
-        raise ConnectionError(f"MLflow injoignable sur {MLFLOW_URI} : {e}") from e
+        raise ConnectionError(f"MLflow unavailable: {e}") from e
 
 
 @task(retries=1, retry_delay_seconds=5, timeout_seconds=300)
@@ -61,17 +59,38 @@ def train_model(c: float | None = None) -> None:
     run_script(cmd)
 
 
-@task  # pas de retry : une métrique trop basse ne se corrige pas en réessayant
+@task(retries=2, retry_delay_seconds=15, timeout_seconds=900)
+def train_random_forest() -> None:
+    run_script(["src/train_random_forest.py"])
+
+
+@task
 def validate_model(min_auc: float, min_recall: float) -> dict:
-    """Garde-fou qualité : on n'enregistre pas un modèle trop faible."""
     logger = get_run_logger()
-    metrics = json.loads((ROOT / "metrics" / "logistic_regression.json").read_text())
-    logger.info(f"Métriques : AUC={metrics['roc_auc']:.3f} | recall={metrics['recall']:.3f}")
+    metrics = json.loads(
+        (ROOT / "metrics" / "logistic_regression.json").read_text()
+    )
+    logger.info(
+        f"Logistic Regression: AUC={metrics['roc_auc']:.3f}, "
+        f"recall={metrics['recall']:.3f}"
+    )
     if metrics["roc_auc"] < min_auc or metrics["recall"] < min_recall:
-        raise ValueError(
-            f"Modèle refusé : AUC={metrics['roc_auc']:.3f} (min {min_auc}), "
-            f"recall={metrics['recall']:.3f} (min {min_recall})"
-        )
+        raise ValueError("Logistic Regression did not meet quality thresholds.")
+    return metrics
+
+
+@task
+def validate_random_forest(min_auc: float, min_recall: float) -> dict:
+    logger = get_run_logger()
+    metrics = json.loads(
+        (ROOT / "metrics" / "random_forest.json").read_text()
+    )
+    logger.info(
+        f"Random Forest: AUC={metrics['roc_auc']:.3f}, "
+        f"recall={metrics['recall']:.3f}"
+    )
+    if metrics["roc_auc"] < min_auc or metrics["recall"] < min_recall:
+        raise ValueError("Random Forest did not meet quality thresholds.")
     return metrics
 
 
@@ -80,29 +99,38 @@ def register_model() -> None:
     run_script(["src/register_model.py"])
 
 
-# ---------- Hook d'échec ----------
-
 def log_failure(flow, flow_run, state) -> None:
-    """Appelé automatiquement quand le flow échoue : trace dans un fichier."""
     log_dir = ROOT / "logs"
     log_dir.mkdir(exist_ok=True)
     with open(log_dir / "pipeline_failures.log", "a", encoding="utf-8") as f:
         f.write(
-            f"{datetime.now().isoformat(timespec='seconds')} | run={flow_run.name} "
-            f"| état={state.name} | {state.message}\n"
+            f"{datetime.now().isoformat(timespec='seconds')} "
+            f"| run={flow_run.name} | state={state.name} "
+            f"| {state.message}\n"
         )
 
 
-# ---------- Flow ----------
-
 @flow(name="telco-churn-pipeline", log_prints=True, on_failure=[log_failure])
-def churn_pipeline(min_auc: float = 0.80, min_recall: float = 0.70, c: float | None = None):
+def churn_pipeline(
+    min_auc: float = 0.80,
+    min_recall: float = 0.70,
+    c: float | None = None,
+):
     check_mlflow()
     prepare_data()
+
     train_model(c)
-    metrics = validate_model(min_auc, min_recall)
+    train_random_forest()
+
+    lr_metrics = validate_model(min_auc, min_recall)
+    rf_metrics = validate_random_forest(min_auc, min_recall)
+
+    # Keep the existing registration script for Logistic Regression.
     register_model()
-    print(f"Pipeline terminé : AUC={metrics['roc_auc']:.3f}, recall={metrics['recall']:.3f}")
+
+    print("Pipeline completed.")
+    print(f"Logistic Regression AUC: {lr_metrics['roc_auc']:.3f}")
+    print(f"Random Forest AUC: {rf_metrics['roc_auc']:.3f}")
 
 
 if __name__ == "__main__":
@@ -110,5 +138,10 @@ if __name__ == "__main__":
     parser.add_argument("--min-auc", type=float, default=0.80)
     parser.add_argument("--min-recall", type=float, default=0.70)
     parser.add_argument("--C", type=float, default=None)
-    a = parser.parse_args()
-    churn_pipeline(min_auc=a.min_auc, min_recall=a.min_recall, c=a.C)
+    args = parser.parse_args()
+
+    churn_pipeline(
+        min_auc=args.min_auc,
+        min_recall=args.min_recall,
+        c=args.C,
+    )
