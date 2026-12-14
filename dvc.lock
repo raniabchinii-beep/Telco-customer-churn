@@ -9,15 +9,19 @@ stages:
       size: 970457
     - path: src/prepare.py
       hash: md5
-      md5: 575c38e19ff6438cd6a795c931e430d5
-      size: 2300
+      md5: bd1937b7c26b87aebf4039194a418353
+      size: 2820
     params:
       params.yaml:
+        prepare.numeric_cols:
+        - tenure
+        - MonthlyCharges
+        - TotalCharges
         prepare.random_state: 42
         prepare.test_size: 0.25
     outs:
     - path: data/processed
       hash: md5
-      md5: 0fbe2b64718ed2ec52f3e4e3715f76ab.dir
-      size: 510829
-      nfiles: 2
+      md5: 6788f20d51f8dd915b71f222d5726602.dir
+      size: 817827
+      nfiles: 3

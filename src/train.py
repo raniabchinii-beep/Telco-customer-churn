@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from modeling import fit_and_evaluate
 
 import joblib
 import matplotlib
@@ -46,8 +47,6 @@ def main() -> None:
     X_train, y_train = train.drop(columns=[TARGET]), train[TARGET]
     X_test, y_test = test.drop(columns=[TARGET]), test[TARGET]
 
-    model = LogisticRegression(**params, class_weight="balanced")
-
     mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "http://127.0.0.1:5000"))
     mlflow.set_experiment("telco-churn")
 
@@ -59,19 +58,10 @@ def main() -> None:
         mlflow.log_param("n_features", X_train.shape[1])
         mlflow.set_tag("params_source", params_source)
 
-        # 2. Entraînement
-        model.fit(X_train, y_train)
-
-        # 3. Évaluation sur le test
-        y_pred = model.predict(X_test)
-        y_proba = model.predict_proba(X_test)[:, 1]
-        metrics = {
-            "accuracy": accuracy_score(y_test, y_pred),
-            "precision": precision_score(y_test, y_pred),
-            "recall": recall_score(y_test, y_pred),
-            "f1": f1_score(y_test, y_pred),
-            "roc_auc": roc_auc_score(y_test, y_proba),
-        }
+                # 2-3. Entraînement + évaluation (logique dans src/modeling.py)
+        model, metrics, y_pred, y_proba = fit_and_evaluate(
+            X_train, y_train, X_test, y_test, params
+        )
         mlflow.log_metrics(metrics)
 
         # 4. Matrice de confusion
