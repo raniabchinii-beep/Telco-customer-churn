@@ -14,8 +14,28 @@ def test_params_have_required_keys():
     assert 0 < p["prepare"]["test_size"] < 1
 
 
+
 def test_dvc_pipeline_has_both_stages():
     d = yaml.safe_load((ROOT / "dvc.yaml").read_text())
-    assert {"prepare", "train"} <= set(d["stages"])
-    for st in d["stages"].values():
-        assert "cmd" in st and "outs" in st
+
+    # Vérifier la présence des étapes principales
+    expected_stages = {
+        "prepare",
+        "train",
+        "train_random_forest",
+        "evaluate",
+        "export_champion"
+    }
+
+    assert expected_stages.issubset(set(d["stages"]))
+
+    # Vérifier que chaque étape possède une commande
+    for stage_name, stage in d["stages"].items():
+        assert "cmd" in stage, f"{stage_name} doit avoir une commande"
+
+        # Vérifier qu'une étape possède au moins une sortie,
+        # une métrique ou un plot
+        assert any(
+            key in stage
+            for key in ["outs", "metrics", "plots"]
+        ), f"{stage_name} doit déclarer une sortie ou des métriques"

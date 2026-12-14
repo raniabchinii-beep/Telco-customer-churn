@@ -61,4 +61,5 @@ stages:
       - models/random_forest.pkl
       - data/processed/scaler.pkl
       - data/processed/test.csv
-
+    outs:
+      - deploy/
