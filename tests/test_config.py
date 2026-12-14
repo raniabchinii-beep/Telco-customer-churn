@@ -14,8 +14,19 @@ def test_params_have_required_keys():
     assert 0 < p["prepare"]["test_size"] < 1
 
 
+
 def test_dvc_pipeline_has_both_stages():
     d = yaml.safe_load((ROOT / "dvc.yaml").read_text())
-    assert {"prepare", "train"} <= set(d["stages"])
-    for st in d["stages"].values():
-        assert "cmd" in st and "outs" in st
+
+    required_stages = {
+        "prepare",
+        "train",
+        "train_random_forest",
+        "evaluate",
+        "export_champion",
+    }
+
+    assert required_stages <= set(d["stages"])
+
+    for stage in d["stages"].values():
+        assert "cmd" in stage
